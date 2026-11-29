@@ -45,31 +45,32 @@ A stand-alone light logger on the PIC24F Starter Kit that:
 
 ---
 
-## 👥 Team (Not final!)
-
-| | Role | Owner | Responsibilities |
-|:-:|------|:-----:|------------------|
-| 🌞 | **Lead: integration, sensor & time** | _TBD_ | Repo and task board, merging PRs, main loop, sensor wiring, ADC driver, lux calibration, RTCC |
-| 💾 | **USB & data storage** | _TBD_ | MLA USB host + FAT file system, CSV writing, reading days back, missing or removed stick |
-| 📟 | **UI & display** | _TBD_ | Font and text, menus, day selection, daily graph, LED status |
+| | Role | Owner | Modules | Responsibilities |
+|:-:|------|:-----:|---------|------------------|
+| 🌞 | **Sensing & time** | _TBD_ | `LightSensor` · `RTC` · `Logger` | Sensor wiring, ADC driver, lux calibration; RTCC clock and minute alarm; reading schedule and RAM buffer; low-power idle |
+| 💾 | **Storage** | _TBD_ | `Storage` | MLA USB host + FAT file system; daily CSV files; listing days and reading one back; missing or removed stick |
+| 📟 | **UI & display** | _TBD_ | `UI` · `Font` | Font and framebuffer; live, day-list and graph screens; touch-pad navigation; RGB LED status |
 
 **Members:** Kireet Singh · Justin P. George · Brandon
 
+Each role brings up its own hardware, owns its own data and demo, and drives two milestones.
+Modules talk only through their header files so until a module is ready, the others use a fake version of it.
+
 ## 🧭 Roadmap
 
-| Week of | Milestone | Status |
-|---------|-----------|:------:|
-| 23.11.2026 | Repo set up, roles assigned, everyone can build and flash the starter demo | 🟨 |
-| 30.11.2026 | Sensor values on the OLED; RTC keeps time | ⬜ |
-| 07.12.2026 | CSV file written to the USB stick | ⬜ |
-| 14.12.2026 | Periodic logging; day-selection UI; midterm slides | ⬜ |
-| 21.12.2026 | 🎤 **Midterm presentation**: sensor → OLED → USB demo | ⬜ |
-| 04.01.2027 | Daily graph; handling a missing or removed stick | ⬜ |
-| 11.01.2027 | Power and robustness tests | ⬜ |
-| 18.01.2027 | Final integration, documentation, slides | ⬜ |
-| 01.02.2027 | 🏁 **Final presentation** | ⬜ |
+| Week of | Milestone | Drives | Status |
+|---------|-----------|:------:|:------:|
+| 23.11.2026 | Repo set up, roles assigned, everyone can build and flash the starter demo | 👥 | 🟨 |
+| 30.11.2026 | Sensor values on the OLED; RTC keeps time | 🌞 | ⬜ |
+| 07.12.2026 | CSV file written to the USB stick | 💾 | ⬜ |
+| 14.12.2026 | Periodic logging; day-selection UI; midterm slides | 📟 | ⬜ |
+| 21.12.2026 | 🎤 **Midterm presentation**: sensor → OLED → USB demo | 👥 | ⬜ |
+| 04.01.2027 | Daily graph; handling a missing or removed stick | 📟 💾 | ⬜ |
+| 11.01.2027 | Power and robustness tests | 🌞 | ⬜ |
+| 18.01.2027 | Final integration, documentation, slides | 👥 | ⬜ |
+| 01.02.2027 | 🏁 **Final presentation** | 👥 | ⬜ |
 
-<sub>⬜ to do · 🟨 in progress · ✅ done</sub>
+<sub>Drives: wires the milestone into `main.c` and demos it · 👥 everyone · ⬜ to do · 🟨 in progress · ✅ done</sub>
 
 ## ✨ Features
 
