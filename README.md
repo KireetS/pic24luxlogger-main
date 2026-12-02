@@ -51,9 +51,9 @@ A stand-alone light logger on the PIC24F Starter Kit that:
 
 | | Role | Owner | Modules | Responsibilities |
 |:-:|------|:-----:|---------|------------------|
-| 🌞 | **Sensing & time** | _TBD_ | `LightSensor` · `RTC` · `Logger` | Sensor wiring, ADC driver, lux calibration; RTCC clock and minute alarm; reading schedule and RAM buffer; low-power idle |
-| 💾 | **Storage** | _TBD_ | `Storage` | MLA USB host + FAT file system; daily CSV files; listing days and reading one back; missing or removed stick |
-| 📟 | **UI & display** | _TBD_ | `UI` · `Font` | Font and framebuffer; live, day-list and graph screens; touch-pad navigation; RGB LED status |
+| 🌞 | **Sensing & time** | Takudzwa Kucherera | `LightSensor` · `RTC` · `Logger` | Sensor wiring, ADC driver, lux calibration; RTCC clock and minute alarm; reading schedule and RAM buffer; low-power idle |
+| 💾 | **Storage** | Kireet Singh | `Storage` | MLA USB host + FAT file system; daily CSV files; listing days and reading one back; missing or removed stick |
+| 📟 | **UI & display** | Justin George | `UI` · `Font` | Font and framebuffer; live, day-list and graph screens; touch-pad navigation; RGB LED status |
 
 **Members:** Kireet Singh · Justin P. George · Brandon
 
