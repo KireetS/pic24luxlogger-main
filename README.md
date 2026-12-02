@@ -22,6 +22,7 @@
   <a href="#-team">👥&nbsp;Team</a> ·
   <a href="#-roadmap">🧭&nbsp;Roadmap</a> ·
   <a href="#-features">✨&nbsp;Features</a> ·
+  <a href="#-storage">💾&nbsp;Storage</a> ·
   <a href="#-hardware">🔌&nbsp;Hardware</a> ·
   <a href="#-getting-started">🚀&nbsp;Getting&nbsp;Started</a> ·
   <a href="#-project-structure">📁&nbsp;Structure</a> ·
@@ -85,6 +86,31 @@ Modules talk only through their header files so until a module is ready, the oth
 | 🎚️ | Potentiometer for the log interval or graph scrolling | optional |
 
 Planned log format: `LUXLOG/YYYYMMDD.CSV` (8.3 file names), with rows like `08:00:00,312`.
+
+## 💾 Storage
+
+The `Storage` module saves readings to a USB stick and reads them back for the UI.
+It uses the board's USB-A port in host mode, with the legacy MLA USB Host MSD driver and MDD File System (FAT16/FAT32).
+
+**How it works**
+
+- **One file per day:** `LUXLOG/20261207.CSV`, with a `time,lux` header row. A new file starts at midnight.
+- **Buffered writes:** readings collect in a RAM buffer, and every few minutes they're appended in one go.
+  The file is closed after each write, so pulling out the stick loses at most the readings still in the buffer.
+- **No stick:** logging keeps going in RAM, the RGB LED shows a USB error, and the buffer is written once a stick is plugged in again.
+- **Reading back:** `FindFirst`/`FindNext` lists the `.CSV` files for the day menu, and the chosen file is read line by line for the graph.
+
+**Planned interface** (`Storage.h`)
+
+```c
+bool     Storage_IsReady(void);                         // stick mounted?
+bool     Storage_Append(const LogEntry *e, uint8_t n);  // write buffered readings
+uint8_t  Storage_ListDays(uint32_t *days, uint8_t max); // YYYYMMDD of every logged day
+bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
+```
+
+> [!NOTE]
+> Work in progress: the first goal is writing one CSV file to the stick (week of 07.12.2026).
 
 ---
 
