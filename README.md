@@ -23,6 +23,7 @@
   <a href="#-roadmap">🧭&nbsp;Roadmap</a> ·
   <a href="#-features">✨&nbsp;Features</a> ·
   <a href="#-storage">💾&nbsp;Storage</a> ·
+  <a href="#-ui--display">📟&nbsp;UI&nbsp;&&nbsp;Display</a> ·
   <a href="#-hardware">🔌&nbsp;Hardware</a> ·
   <a href="#-getting-started">🚀&nbsp;Getting&nbsp;Started</a> ·
   <a href="#-project-structure">📁&nbsp;Structure</a> ·
@@ -45,6 +46,8 @@ A stand-alone light logger on the PIC24F Starter Kit that:
 > The repository and the plan are in place; the firmware comes next. This README grows with every milestone.
 
 ---
+
+## 👥 Team
 
 | | Role | Owner | Modules | Responsibilities |
 |:-:|------|:-----:|---------|------------------|
@@ -80,8 +83,11 @@ Modules talk only through their header files so until a module is ready, the oth
 | 🌞 | Light sensor via the ADC, converted to lux | ⬜ |
 | ⏰ | Logging every minute with RTCC timestamps | ⬜ |
 | 💾 | CSV files on a USB stick (FAT) | ⬜ |
-| 📟 | OLED: live lux value and day selection | ⬜ |
-| 📈 | Graph of a selected day | ⬜ |
+| 🔤 | Bitmap font and OLED framebuffer | ⬜ |
+| 📟 | OLED: live lux value screen | ⬜ |
+| 🗓️ | OLED: day-list screen to pick a logged day | ⬜ |
+| 📈 | OLED: graph of a selected day | ⬜ |
+| 👆 | Touch-pad navigation between screens | ⬜ |
 | 🚦 | RGB LED status: logging, USB error, idle | ⬜ |
 | 🎚️ | Potentiometer for the log interval or graph scrolling | optional |
 
@@ -111,6 +117,86 @@ bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
 
 > [!NOTE]
 > Work in progress: the first goal is writing one CSV file to the stick (week of 07.12.2026).
+
+---
+
+## 📟 UI & Display
+
+The `UI` and `Font` modules turn the logger's data into something you can see and navigate on the board:
+text and graphics on the OLED, the touch pads as input, and the RGB LED as a status light.
+They only read data through the `LightSensor`, `RTC` and `Storage` headers; until those are ready, fake versions feed the screens.
+
+**Scope**
+
+| | Task | What it covers |
+|:-:|------|----------------|
+| 🔤 | **Font & framebuffer** | Bitmap font and text drawing; a RAM framebuffer that is flushed to the SH1101A in one go |
+| 📺 | **Screens** | Live, day-list and graph screen |
+| 👆 | **Touch-pad navigation** | Pad events (with debouncing) move between screens and select a day |
+| 🚦 | **RGB LED status** | One colour per logger state: logging, USB error, idle |
+
+### 🔤 Font & framebuffer
+
+- **Framebuffer:** the 128×64 mono display needs 128 × 64 ÷ 8 = **1024 bytes** of RAM (8 pages × 128 columns, 1 bit per pixel).
+  All drawing happens in RAM and the whole buffer is sent to the display in a single flush, so the screen never shows half-drawn content.
+- **Font:** a fixed-width bitmap font stored in flash (`const`), so it costs no RAM. Text is drawn glyph by glyph into the framebuffer.
+- **Drawing primitives:** pixel, line, filled rectangle and text — just what the three screens need.
+
+### 📺 Screens
+
+| Screen | Shows | Data source |
+|--------|-------|-------------|
+| **Live** | Current lux value, current time, logging / USB state | `LightSensor`, `RTC`, `Storage_IsReady()` |
+| **Day list** | Scrollable list of logged days (`YYYYMMDD`), one highlighted | `Storage_ListDays()` |
+| **Graph** | Lux over time for the selected day, with time axis | `Storage_ReadDay()` |
+
+The graph has one reading per minute (up to 1440 per day) but only 128 columns, so several readings share a column
+(for example the average or the maximum of each bucket) and the graph is drawn from that.
+
+### 👆 Touch-pad navigation
+
+The board has 5 capacitive pads (read by `TouchSense`). Navigation is a small state machine over the three screens:
+
+```
+         ┌────────── back ──────────┐
+         ▼                          │
+      [ Live ] ── open ──► [ Day list ] ── select ──► [ Graph ]
+                               ▲                          │
+                               └────────── back ──────────┘
+```
+
+Exact pad-to-action mapping (up / down / select / back) is decided when the day-selection UI is built (week of 14.12.2026).
+Pad readings are debounced so one touch gives one event.
+
+### 🚦 RGB LED status
+
+| State | Meaning | Colour |
+|-------|---------|:------:|
+| Logging | Readings are being logged and saved normally | _TBD_ |
+| USB error | No stick or write failed; readings are buffered in RAM | _TBD_ |
+| Idle | Nothing being logged right now | _TBD_ |
+
+Colours are set through the existing `RGBLeds` PWM driver once chosen.
+
+**Planned interface** (`UI.h`, `Font.h`)
+
+```c
+// Font.h
+void Font_DrawChar(uint8_t x, uint8_t y, char c);
+void Font_DrawText(uint8_t x, uint8_t y, const char *s);
+
+// UI.h
+typedef enum { UI_LIVE, UI_DAYLIST, UI_GRAPH } UiScreen;
+typedef enum { LED_LOGGING, LED_USB_ERROR, LED_IDLE } UiStatus;
+
+void UI_Init(void);                 // framebuffer, font, first screen
+void UI_Update(void);               // read pads, redraw current screen, flush to OLED
+void UI_SetLux(uint16_t lux);       // value for the live screen
+void UI_SetStatus(UiStatus s);      // RGB LED colour
+```
+
+> [!NOTE]
+> Planned interface, subject to change while the screens are built. First goal: day-selection UI by the week of 14.12.2026, daily graph by 04.01.2027.
 
 ---
 
@@ -166,13 +252,15 @@ bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
 ├── SH1101A.c/.h           # OLED driver
 ├── TouchSense.c/.h        # touch pads + potentiometer
 ├── RGBLeds.c/.h           # RGB LED PWM
+├── UI.c/.h                # framebuffer, screens, navigation, LED status (planned)
+├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile
 ├── docs/
 │   └── hardware-notes.md  # pins in use, starter-code pitfalls
 └── nbproject/             # MPLAB X project (configurations.xml, project.xml)
 ```
 
-**Planned modules:** `LightSensor` (ADC → lux) · `RTC` (date, time, alarm) · `Logger` (CSV to the stick) · `UI` (screens, graph) · `Font` (bitmap font)
+**Planned modules:** `LightSensor` (ADC → lux) · `RTC` (date, time, alarm) · `Logger` (CSV to the stick) · `UI` (framebuffer, screens, navigation, LED status) · `Font` (bitmap font)
 
 ## 🤝 Contributing
 
@@ -194,4 +282,6 @@ bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
 ## 📜 Credits and License
 
 Built on [kristofvl/pic24fStarter](https://github.com/kristofvl/pic24fStarter) by kvl@eti.uni-siegen.de; the starter files are unmodified copies of upstream `27f727e`. Co-authored-by [Claude](https://claude.ai) by Anthropic.
+Licensed under [GPL-3.0](LICENSE).
+c.
 Licensed under [GPL-3.0](LICENSE).
