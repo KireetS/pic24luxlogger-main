@@ -3,6 +3,7 @@
  */
 
 #include "PIC24FStarter.h"
+#include "RTC.h"
 
 void delay(unsigned int milliseconds) {
     T1CONbits.TCKPS = 0b11; // Prescale 1:256
@@ -40,6 +41,9 @@ void drawCircle(uint8_t x1, uint8_t y1, uint8_t r) {
 
 int main(void) {
     INIT_CLOCK(); CTMUInit(); RGBMapColorPins();
+    RTC_Init();  // 32.768 kHz crystal, date and time, minute alarm
+    DateTime now;
+    uint8_t lastSecond = 0xFF;
     uint16_t timeout=10;  // milliseconds
     uint8_t x = 63, y = 32;  // circle middle
     RGBTurnOnLED();
@@ -61,6 +65,19 @@ int main(void) {
             else { if (aggr[i]>54) aggr[i]=54; }
         }
         SetRGBs(aggr[0]*4,aggr[1]*4,aggr[2]*4);
+
+        // RTC check, until the UI shows the time: one dot per second along
+        // the top row, cleared when the minute alarm fires at :00.
+        if (RTC_MinuteElapsed()) {
+            SetColor(BLACK);
+            for (uint8_t s = 0; s < 60; s++) PutPixel(4 + 2 * s, 0);
+        }
+        RTC_Now(&now);
+        if (now.second != lastSecond) {
+            lastSecond = now.second;
+            SetColor(WHITE);
+            PutPixel(4 + 2 * now.second, 0);
+        }
     }
     RGBTurnOffLED();
 }

@@ -8,6 +8,7 @@
       <itemPath>PIC24FStarter.h</itemPath>
       <itemPath>TouchSense.h</itemPath>
       <itemPath>RGBLeds.h</itemPath>
+      <itemPath>RTC.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -26,6 +27,7 @@
       <itemPath>main.c</itemPath>
       <itemPath>TouchSense.c</itemPath>
       <itemPath>RGBLeds.c</itemPath>
+      <itemPath>RTC.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>
