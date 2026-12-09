@@ -27,6 +27,9 @@ mcc-manifest-autosave.yml
 /USB/
 /MDD File System/
 
+# ---- Test programs built from tests/ (see README) ----
+/test_*
+
 # ---- OS and editor files ----
 .DS_Store
 Thumbs.db

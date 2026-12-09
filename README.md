@@ -22,6 +22,7 @@
   <a href="#-team">👥&nbsp;Team</a> ·
   <a href="#-roadmap">🧭&nbsp;Roadmap</a> ·
   <a href="#-features">✨&nbsp;Features</a> ·
+  <a href="#-sensing--time">🌞&nbsp;Sensing&nbsp;&&nbsp;Time</a> ·
   <a href="#-storage">💾&nbsp;Storage</a> ·
   <a href="#-ui--display">📟&nbsp;UI&nbsp;&&nbsp;Display</a> ·
   <a href="#-hardware">🔌&nbsp;Hardware</a> ·
@@ -65,7 +66,7 @@ Modules talk only through their header files so until a module is ready, the oth
 | Week of | Milestone | Drives | Status |
 |---------|-----------|:------:|:------:|
 | 23.11.2026 | Repo set up, roles assigned, everyone can build and flash the starter demo | 👥 | 🟨 |
-| 30.11.2026 | Sensor values on the OLED; RTC keeps time | 🌞 | ⬜ |
+| 30.11.2026 | Sensor values on the OLED; RTC keeps time | 🌞 | 🟨 |
 | 07.12.2026 | CSV file written to the USB stick | 💾 | ⬜ |
 | 14.12.2026 | Periodic logging; day-selection UI; midterm slides | 📟 | ⬜ |
 | 21.12.2026 | 🎤 **Midterm presentation**: sensor → OLED → USB demo | 👥 | ⬜ |
@@ -92,6 +93,43 @@ Modules talk only through their header files so until a module is ready, the oth
 | 🎚️ | Potentiometer for the log interval or graph scrolling | optional |
 
 Planned log format: `LUXLOG/YYYYMMDD.CSV` (8.3 file names), with rows like `08:00:00,312`.
+
+## 🌞 Sensing & Time
+
+The `RTC`, `LightSensor` and `Logger` modules produce the data: one lux reading per minute, stamped with the date and time.
+
+| | Module | What it does | Status |
+|:-:|--------|--------------|:------:|
+| ⏰ | `RTC` | Date and time from the RTCC and its 32.768 kHz crystal; a tick every minute | 🟨 |
+| 🌞 | `LightSensor` | Reads the light sensor through the ADC and converts it to lux | ⬜ |
+| 📝 | `Logger` | Takes a reading every minute and buffers it in RAM for `Storage` | ⬜ |
+
+### ⏰ RTC
+
+- **Starts by itself:** `RTC_Init()` starts the crystal oscillator, the clock and the minute alarm.
+  After a power-up the clock starts at the firmware's build time; after a reset or re-flash it keeps running.
+- **Real time or not:** `RTC_IsSet()` stays false until the time is set with `RTC_Set()`, so the UI can ask for it.
+- **Minute tick:** the RTCC alarm fires at every `:00`, and `RTC_MinuteElapsed()` reports it once, for the logger.
+- **Day numbers:** `RTC_DayStamp()` turns a date into `YYYYMMDD` (e.g. `20261209`), the format `Storage` uses.
+
+**Interface** (`RTC.h`)
+
+```c
+typedef struct { uint16_t year; uint8_t month, day, hour, minute, second, weekday; } DateTime;
+
+void     RTC_Init(void);
+bool     RTC_IsSet(void);
+bool     RTC_Set(const DateTime *t);       // false if a field is out of range
+void     RTC_Now(DateTime *t);
+bool     RTC_MinuteElapsed(void);          // true once per minute, at :00
+uint32_t RTC_DayStamp(const DateTime *t);  // e.g. 20261209
+```
+
+**Tests** run on a laptop with gcc, no board needed (on Windows, run `test_rtc` without `./`):
+
+```bash
+gcc -Wall -I tests/host -o test_rtc tests/test_rtc.c && ./test_rtc
+```
 
 ## 💾 Storage
 
@@ -252,11 +290,13 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 ├── SH1101A.c/.h           # OLED driver
 ├── TouchSense.c/.h        # touch pads + potentiometer
 ├── RGBLeds.c/.h           # RGB LED PWM
+├── RTC.c/.h               # date, time, minute alarm (RTCC)
 ├── UI.c/.h                # framebuffer, screens, navigation, LED status (planned)
 ├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile
 ├── docs/
 │   └── hardware-notes.md  # pins in use, starter-code pitfalls
+├── tests/                 # unit tests that run on a laptop (gcc)
 └── nbproject/             # MPLAB X project (configurations.xml, project.xml)
 ```
 
