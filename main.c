@@ -4,6 +4,7 @@
 
 #include "PIC24FStarter.h"
 #include "RTC.h"
+#include "LightSensor.h"
 
 void delay(unsigned int milliseconds) {
     T1CONbits.TCKPS = 0b11; // Prescale 1:256
@@ -42,8 +43,10 @@ void drawCircle(uint8_t x1, uint8_t y1, uint8_t r) {
 int main(void) {
     INIT_CLOCK(); CTMUInit(); RGBMapColorPins();
     RTC_Init();  // 32.768 kHz crystal, date and time, minute alarm
+    LightSensor_Init();  // after CTMUInit(), which makes the sensor pin an output
     DateTime now;
     uint8_t lastSecond = 0xFF;
+    uint8_t barLength = 0;  // light sensor bar, in pixels
     uint16_t timeout=10;  // milliseconds
     uint8_t x = 63, y = 32;  // circle middle
     RGBTurnOnLED();
@@ -78,6 +81,14 @@ int main(void) {
             SetColor(WHITE);
             PutPixel(4 + 2 * now.second, 0);
         }
+
+        // Light sensor check, until the UI shows lux: a bar along the bottom
+        // row that grows with the light (reading 0..1023 -> 0..127 pixels).
+        uint8_t length = (uint8_t)(LightSensor_ReadRaw() >> 3);
+        SetColor(WHITE);
+        while (barLength < length) PutPixel(barLength++, 63);
+        SetColor(BLACK);
+        while (barLength > length) PutPixel(--barLength, 63);
     }
     RGBTurnOffLED();
 }

@@ -9,6 +9,7 @@
       <itemPath>TouchSense.h</itemPath>
       <itemPath>RGBLeds.h</itemPath>
       <itemPath>RTC.h</itemPath>
+      <itemPath>LightSensor.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -28,6 +29,7 @@
       <itemPath>TouchSense.c</itemPath>
       <itemPath>RGBLeds.c</itemPath>
       <itemPath>RTC.c</itemPath>
+      <itemPath>LightSensor.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>
