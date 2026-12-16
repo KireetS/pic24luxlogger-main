@@ -81,7 +81,7 @@ Modules talk only through their header files so until a module is ready, the oth
 
 | | Feature | Status |
 |:-:|---------|:------:|
-| 🌞 | Light sensor via the ADC, converted to lux | ⬜ |
+| 🌞 | Light sensor via the ADC, converted to lux | 🟨 |
 | ⏰ | Logging every minute with RTCC timestamps | ⬜ |
 | 💾 | CSV files on a USB stick (FAT) | ⬜ |
 | 🔤 | Bitmap font and OLED framebuffer | ⬜ |
@@ -101,7 +101,7 @@ The `RTC`, `LightSensor` and `Logger` modules produce the data: one lux reading 
 | | Module | What it does | Status |
 |:-:|--------|--------------|:------:|
 | ⏰ | `RTC` | Date and time from the RTCC and its 32.768 kHz crystal; a tick every minute | 🟨 |
-| 🌞 | `LightSensor` | Reads the light sensor through the ADC and converts it to lux | ⬜ |
+| 🌞 | `LightSensor` | Reads the light sensor through the ADC and converts it to lux | 🟨 |
 | 📝 | `Logger` | Takes a reading every minute and buffers it in RAM for `Storage` | ⬜ |
 
 ### ⏰ RTC
@@ -130,6 +130,34 @@ uint32_t RTC_DayStamp(const DateTime *t);  // e.g. 20261209
 ```bash
 gcc -Wall -I tests/host -o test_rtc tests/test_rtc.c && ./test_rtc
 ```
+
+### 🌞 LightSensor
+
+- **ADC reading:** `LightSensor_ReadRaw()` converts the sensor pin 16 times and averages: `0` = 0 V (dark) … `1023` = 3.3 V.
+  Each reading sets up the whole ADC itself, because the touch pads and the potentiometer reconfigure it on every call.
+- **Lux:** `LightSensor_ReadLux()` scales the reading linearly from one calibration point, `CAL_LUX` at `CAL_RAW` in `LightSensor.c`.
+  Until the part is known, the placeholder assumes a typical TEMT6000 with a 10 kΩ load resistor: 5 mV per lux, about 660 lx at full scale.
+- **Pin:** `LIGHT_SENSOR_CHANNEL` in `LightSensor.h`, AN2 by default. `LightSensor_Init()` must run after `CTMUInit()`, which makes the pin an output.
+  Set the channel to `0` to read the potentiometer instead, to try everything out before the sensor is wired.
+- **On-board check:** until the UI shows lux, a bar along the bottom row of the OLED grows with the light.
+
+**Calibrating:** hold the sensor next to a lux meter (a phone app will do), note the lux and `LightSensor_ReadRaw()`, and put both numbers into `CAL_LUX` and `CAL_RAW`.
+
+**Interface** (`LightSensor.h`)
+
+```c
+void     LightSensor_Init(void);     // after CTMUInit()
+uint16_t LightSensor_ReadRaw(void);  // 0..1023, averaged over 16 conversions
+uint16_t LightSensor_ReadLux(void);  // lux, from the calibration in LightSensor.c
+```
+
+**Tests:**
+
+```bash
+gcc -Wall -I tests/host -o test_light_sensor tests/test_light_sensor.c && ./test_light_sensor
+```
+
+No gcc on Windows? The same tests build in a *Developer Command Prompt for VS*: `cl /nologo /I tests\host tests\test_light_sensor.c && .\test_light_sensor`
 
 ## 💾 Storage
 
@@ -257,7 +285,7 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 |------------|-----------|-------|
 | VCC | 3.3 V | not 5 V: the ADC reference is 3.3 V |
 | GND | GND | |
-| OUT | AN? / RB? | load resistor: ? Ω |
+| OUT | AN? / RB? (code default: AN2, see `LightSensor.h`) | load resistor: ? Ω |
 
 > [!WARNING]
 > `CTMUInit()` sets the whole `TRISB` register, so every PORTB pin except RB0 and RB8–RB12 becomes an output, including every free analog input.
@@ -291,6 +319,7 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 ├── TouchSense.c/.h        # touch pads + potentiometer
 ├── RGBLeds.c/.h           # RGB LED PWM
 ├── RTC.c/.h               # date, time, minute alarm (RTCC)
+├── LightSensor.c/.h       # light sensor: ADC reading -> lux
 ├── UI.c/.h                # framebuffer, screens, navigation, LED status (planned)
 ├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile
