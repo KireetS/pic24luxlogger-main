@@ -82,7 +82,7 @@ Modules talk only through their header files so until a module is ready, the oth
 | | Feature | Status |
 |:-:|---------|:------:|
 | 🌞 | Light sensor via the ADC, converted to lux | 🟨 |
-| ⏰ | Logging every minute with RTCC timestamps | ⬜ |
+| ⏰ | Logging every minute with RTCC timestamps | 🟨 |
 | 💾 | CSV files on a USB stick (FAT) | ⬜ |
 | 🔤 | Bitmap font and OLED framebuffer | ⬜ |
 | 📟 | OLED: live lux value screen | ⬜ |
@@ -102,7 +102,7 @@ The `RTC`, `LightSensor` and `Logger` modules produce the data: one lux reading 
 |:-:|--------|--------------|:------:|
 | ⏰ | `RTC` | Date and time from the RTCC and its 32.768 kHz crystal; a tick every minute | 🟨 |
 | 🌞 | `LightSensor` | Reads the light sensor through the ADC and converts it to lux | 🟨 |
-| 📝 | `Logger` | Takes a reading every minute and buffers it in RAM for `Storage` | ⬜ |
+| 📝 | `Logger` | Takes a reading every minute and buffers it in RAM for `Storage` | 🟨 |
 
 ### ⏰ RTC
 
@@ -158,6 +158,50 @@ gcc -Wall -I tests/host -o test_light_sensor tests/test_light_sensor.c && ./test
 ```
 
 No gcc on Windows? The same tests build in a *Developer Command Prompt for VS*: `cl /nologo /I tests\host tests\test_light_sensor.c && .\test_light_sensor`
+
+### 📝 Logger
+
+- **A reading every minute:** `Logger_Update()` runs in the main loop. At each minute tick from the RTC it reads the clock and the light sensor and stores a `LogEntry`.
+  It uses up the tick, so nothing else should call `RTC_MinuteElapsed()`.
+- **RAM buffer for Storage:** readings wait in a ring buffer of 120 entries (two hours, 960 bytes) until Storage saves them.
+  If the stick stays missing longer, the oldest readings make room for new ones, and `Logger_Lost()` counts them.
+- **Hand-off:** `Logger_Oldest()` copies the oldest readings, all from one day, so a batch goes into one file.
+  `Logger_Saved()` forgets them once they're written; after a failed write they stay for the next try.
+- **Clock not set yet:** until `RTC_Set()` is called, readings carry the time counted from the firmware's build time.
+- **On-board check:** until Storage exists, a bar along row 61 of the OLED grows by one pixel per reading waiting in RAM.
+
+**Interface** (`Logger.h`)
+
+```c
+typedef struct {
+    uint32_t day;      // 20261218, from RTC_DayStamp(): also the file name
+    uint8_t  hour;     // 0..23
+    uint8_t  minute;   // 0..59; readings are taken at :00 seconds
+    uint16_t lux;
+} LogEntry;
+
+void     Logger_Init(void);
+bool     Logger_Update(void);                        // true when a reading was taken
+uint8_t  Logger_Pending(void);                       // readings waiting in RAM
+uint8_t  Logger_Oldest(LogEntry *out, uint8_t max);  // oldest readings, one day at most
+void     Logger_Saved(uint8_t n);                    // forget the n oldest, now saved
+uint16_t Logger_Lost(void);                          // dropped because the buffer was full
+```
+
+How Storage takes readings:
+
+```c
+LogEntry batch[10];
+uint8_t n = Logger_Oldest(batch, 10);
+if (n > 0 && Storage_Append(batch, n))   // appended to LUXLOG/<day>.CSV
+    Logger_Saved(n);                     // only now forget them
+```
+
+**Tests** run the Logger with the real `RTC.c` and `LightSensor.c` on the fake registers:
+
+```bash
+gcc -Wall -I tests/host -o test_logger tests/test_logger.c && ./test_logger
+```
 
 ## 💾 Storage
 
@@ -320,6 +364,7 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 ├── RGBLeds.c/.h           # RGB LED PWM
 ├── RTC.c/.h               # date, time, minute alarm (RTCC)
 ├── LightSensor.c/.h       # light sensor: ADC reading -> lux
+├── Logger.c/.h            # a reading every minute, RAM buffer for Storage
 ├── UI.c/.h                # framebuffer, screens, navigation, LED status (planned)
 ├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile
