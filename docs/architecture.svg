@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="400" viewBox="0 0 780 400" role="img" aria-labelledby="title desc" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="title">PIC24 Lux Logger: how a reading travels through the firmware</title>
+  <desc id="desc">Light reaches the sensor. LightSensor turns its 0 to 3.3 V output into lux. Every minute, on the RTC's tick, the Logger stores a LogEntry with the date, time and lux. Storage appends LogEntries as CSV rows to one file per day on the USB stick. UI and Font show the live lux and the logged days on the OLED. Owners: Takudzwa (sensor, LightSensor, RTC, Logger), Kireet (Storage), Justin (UI and Font).</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e6f5c8"/>
+    </marker>
+  </defs>
+
+  <rect width="780" height="400" rx="14" fill="#00463c"/>
+
+  <!-- light -->
+  <circle cx="64" cy="70" r="12" fill="#f6e27a"/>
+  <path d="M64 48v-6M64 92v6M42 70h-6M86 70h6M48 54l-4-4M80 86l4 4M80 54l4-4M48 86l-4 4" stroke="#f6e27a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M64 102V148" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="72" y="130" font-size="12" fill="#e6f5c8">light</text>
+
+  <!-- RTC -->
+  <rect x="350" y="24" width="124" height="72" rx="8" fill="#ffffff" fill-opacity="0.07" stroke="#e6f5c8" stroke-width="1.5"/>
+  <text x="362" y="48" font-size="15" font-weight="700" fill="#ffffff">RTC</text>
+  <text x="362" y="67" font-size="12" fill="#cfe3d9">crystal clock</text>
+  <text x="362" y="86" font-size="12" fill="#e6f5c8">Takudzwa</text>
+  <path d="M412 96V148" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="420" y="128" font-size="12" fill="#e6f5c8">tick at :00, time</text>
+
+  <!-- sensor (hardware) -->
+  <rect x="8" y="150" width="112" height="76" rx="8" fill="#ffffff" fill-opacity="0.07" stroke="#e6f5c8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="18" y="174" font-size="15" font-weight="700" fill="#ffffff">Sensor</text>
+  <text x="18" y="194" font-size="12" fill="#cfe3d9">3-pin, analog</text>
+  <text x="18" y="213" font-size="12" fill="#e6f5c8">Takudzwa</text>
+  <path d="M120 188H176" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="125" y="180" font-size="12" fill="#e6f5c8">0–3.3 V</text>
+
+  <!-- LightSensor -->
+  <rect x="178" y="150" width="124" height="76" rx="8" fill="#ffffff" fill-opacity="0.07" stroke="#e6f5c8" stroke-width="1.5"/>
+  <text x="190" y="174" font-size="15" font-weight="700" fill="#ffffff">LightSensor</text>
+  <text x="190" y="194" font-size="12" fill="#cfe3d9">ADC → lux</text>
+  <text x="190" y="213" font-size="12" fill="#e6f5c8">Takudzwa</text>
+  <path d="M302 188H348" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="316" y="180" font-size="12" fill="#e6f5c8">lux</text>
+
+  <!-- Logger -->
+  <rect x="350" y="150" width="124" height="76" rx="8" fill="#ffffff" fill-opacity="0.07" stroke="#e6f5c8" stroke-width="1.5"/>
+  <text x="362" y="174" font-size="15" font-weight="700" fill="#ffffff">Logger</text>
+  <text x="362" y="194" font-size="12" fill="#cfe3d9">every minute</text>
+  <text x="362" y="213" font-size="12" fill="#e6f5c8">Takudzwa</text>
+  <path d="M474 188H546" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="482" y="180" font-size="12" fill="#e6f5c8">LogEntry</text>
+
+  <!-- Storage -->
+  <rect x="548" y="150" width="124" height="76" rx="8" fill="#ffffff" fill-opacity="0.07" stroke="#e6f5c8" stroke-width="1.5"/>
+  <text x="560" y="174" font-size="15" font-weight="700" fill="#ffffff">Storage</text>
+  <text x="560" y="194" font-size="12" fill="#cfe3d9">CSV files, FAT</text>
+  <text x="560" y="213" font-size="12" fill="#e6f5c8">Kireet</text>
+  <path d="M672 188H698" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="700" y="169" width="76" height="38" rx="19" fill="none" stroke="#e6f5c8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="738" y="193" font-size="12" fill="#e6f5c8" text-anchor="middle">USB stick</text>
+
+  <!-- UI + Font -->
+  <path d="M240 226V334H546" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="392" y="326" font-size="12" fill="#e6f5c8" text-anchor="middle">live lux</text>
+  <path d="M610 226V294" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="618" y="266" font-size="12" fill="#e6f5c8">days, readings</text>
+  <rect x="548" y="296" width="124" height="76" rx="8" fill="#ffffff" fill-opacity="0.07" stroke="#e6f5c8" stroke-width="1.5"/>
+  <text x="560" y="320" font-size="15" font-weight="700" fill="#ffffff">UI + Font</text>
+  <text x="560" y="340" font-size="12" fill="#cfe3d9">screens, pads</text>
+  <text x="560" y="359" font-size="12" fill="#e6f5c8">Justin</text>
+  <path d="M672 334H698" fill="none" stroke="#e6f5c8" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="700" y="315" width="76" height="38" rx="19" fill="none" stroke="#e6f5c8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="738" y="339" font-size="12" fill="#e6f5c8" text-anchor="middle">OLED</text>
+</svg>

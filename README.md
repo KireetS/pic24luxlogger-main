@@ -43,6 +43,11 @@ A stand-alone light logger on the PIC24F Starter Kit that:
 - 💾 **logs** a timestamped reading every minute to a USB stick, one CSV file per day
 - 📈 **shows** the live value and any logged day as a graph on the OLED, chosen with the touch pads
 
+<p align="center">
+  <img src="docs/architecture.svg" width="780" alt="How a reading travels: light reaches the sensor, LightSensor turns its 0 to 3.3 V output into lux, the Logger stores a LogEntry at every minute tick from the RTC, Storage appends the entries as CSV rows to the USB stick, and UI plus Font show live and logged values on the OLED.">
+</p>
+<p align="center"><sub>How a reading travels through the firmware. Solid boxes are firmware modules, with their owner; dashed outlines are hardware.</sub></p>
+
 > [!NOTE]
 > The repository and the plan are in place; the firmware comes next. This README grows with every milestone.
 
@@ -369,6 +374,7 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 ├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile
 ├── docs/
+│   ├── architecture.svg   # how a reading travels (diagram at the top)
 │   └── hardware-notes.md  # pins in use, starter-code pitfalls
 ├── tests/                 # unit tests that run on a laptop (gcc)
 └── nbproject/             # MPLAB X project (configurations.xml, project.xml)
