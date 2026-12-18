@@ -5,6 +5,7 @@
 #include "PIC24FStarter.h"
 #include "RTC.h"
 #include "LightSensor.h"
+#include "Logger.h"
 
 void delay(unsigned int milliseconds) {
     T1CONbits.TCKPS = 0b11; // Prescale 1:256
@@ -44,9 +45,11 @@ int main(void) {
     INIT_CLOCK(); CTMUInit(); RGBMapColorPins();
     RTC_Init();  // 32.768 kHz crystal, date and time, minute alarm
     LightSensor_Init();  // after CTMUInit(), which makes the sensor pin an output
+    Logger_Init();       // empty buffer of readings
     DateTime now;
     uint8_t lastSecond = 0xFF;
     uint8_t barLength = 0;  // light sensor bar, in pixels
+    uint8_t logLength = 0;  // logger bar: readings waiting in RAM, in pixels
     uint16_t timeout=10;  // milliseconds
     uint8_t x = 63, y = 32;  // circle middle
     RGBTurnOnLED();
@@ -70,8 +73,9 @@ int main(void) {
         SetRGBs(aggr[0]*4,aggr[1]*4,aggr[2]*4);
 
         // RTC check, until the UI shows the time: one dot per second along
-        // the top row, cleared when the minute alarm fires at :00.
-        if (RTC_MinuteElapsed()) {
+        // the top row, cleared when the minute alarm fires at :00. The
+        // Logger takes the minute's reading then, and reports the tick.
+        if (Logger_Update()) {
             SetColor(BLACK);
             for (uint8_t s = 0; s < 60; s++) PutPixel(4 + 2 * s, 0);
         }
@@ -89,6 +93,15 @@ int main(void) {
         while (barLength < length) PutPixel(barLength++, 63);
         SetColor(BLACK);
         while (barLength > length) PutPixel(--barLength, 63);
+
+        // Logger check, until Storage saves readings: a bar along row 61,
+        // one pixel per reading waiting in RAM (a new one every minute).
+        uint8_t waiting = Logger_Pending();
+        if (waiting > 127) waiting = 127;  // the screen is 128 pixels wide
+        SetColor(WHITE);
+        while (logLength < waiting) PutPixel(logLength++, 61);
+        SetColor(BLACK);
+        while (logLength > waiting) PutPixel(--logLength, 61);
     }
     RGBTurnOffLED();
 }
