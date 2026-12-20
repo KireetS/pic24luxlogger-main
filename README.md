@@ -49,7 +49,7 @@ A stand-alone light logger on the PIC24F Starter Kit that:
 <p align="center"><sub>How a reading travels through the firmware. Solid boxes are firmware modules, with their owner; dashed outlines are hardware.</sub></p>
 
 > [!NOTE]
-> The repository and the plan are in place; the firmware comes next. This README grows with every milestone.
+> Work in progress: the `RTC`, `LightSensor` and `Logger` modules are in; `Storage` and the UI screens come next. This README grows with every milestone.
 
 ---
 
