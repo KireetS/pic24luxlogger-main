@@ -11,6 +11,7 @@
       <itemPath>RTC.h</itemPath>
       <itemPath>LightSensor.h</itemPath>
       <itemPath>Logger.h</itemPath>
+      <itemPath>Csv.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -32,6 +33,7 @@
       <itemPath>RTC.c</itemPath>
       <itemPath>LightSensor.c</itemPath>
       <itemPath>Logger.c</itemPath>
+      <itemPath>Csv.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>
