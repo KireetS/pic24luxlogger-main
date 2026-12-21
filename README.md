@@ -230,6 +230,28 @@ uint8_t  Storage_ListDays(uint32_t *days, uint8_t max); // YYYYMMDD of every log
 bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
 ```
 
+### CSV format (`Csv.c/.h`)
+
+The text side of Storage, with no USB or file system, so it runs in laptop tests:
+
+- **File names:** `Csv_FileName()` turns a day into its 8.3 name, `20261218.CSV`, and `Csv_DayFromFileName()` turns a name found on the stick back into a day, skipping any other file.
+- **Rows:** `Csv_FormatRow()` writes a reading as `08:00:00,312`, and `Csv_ParseRow()` reads one back into a `LogEntry`, rejecting the header row and malformed lines.
+- **Small:** numbers are written and read digit by digit. This takes about 1.2 KB of flash; `sprintf` and `sscanf` would take about 15 KB.
+- Lines end in CR LF, so the files open cleanly in Excel.
+
+```c
+void    Csv_FileName(uint32_t day, char name[CSV_NAME_SIZE]);     // "20261218.CSV"
+bool    Csv_DayFromFileName(const char *name, uint32_t *day);
+uint8_t Csv_FormatRow(const LogEntry *e, char row[CSV_ROW_SIZE]);  // "08:00:00,312\r\n"
+bool    Csv_ParseRow(const char *row, uint32_t day, LogEntry *e);
+```
+
+**Tests:**
+
+```bash
+gcc -Wall -I tests/host -o test_csv tests/test_csv.c && ./test_csv
+```
+
 > [!NOTE]
 > Work in progress: the first goal is writing one CSV file to the stick (week of 07.12.2026).
 
@@ -370,6 +392,7 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 ├── RTC.c/.h               # date, time, minute alarm (RTCC)
 ├── LightSensor.c/.h       # light sensor: ADC reading -> lux
 ├── Logger.c/.h            # a reading every minute, RAM buffer for Storage
+├── Csv.c/.h               # log file format: day file names and CSV rows, for Storage
 ├── UI.c/.h                # framebuffer, screens, navigation, LED status (planned)
 ├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile
