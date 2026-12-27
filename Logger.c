@@ -52,6 +52,7 @@ bool Logger_Update(void) {
     e.hour   = now.hour;
     e.minute = now.minute;
     e.lux    = LightSensor_ReadLux();
+    e.saturated = LightSensor_Saturated();
     Store(&e);
     return true;
 }

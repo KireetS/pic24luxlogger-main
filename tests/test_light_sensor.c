@@ -91,6 +91,24 @@ static void TestAverages(void) {
     CHECK(LightSensor_ReadRaw() == 1023);   // full scale: the sum must not overflow
 }
 
+static void TestSaturation(void) {
+    PowerUp();
+    LightSensor_Init();
+    fakeAdcInput[LIGHT_SENSOR_CHANNEL] = LIGHT_SENSOR_SATURATED - 1;
+    LightSensor_ReadRaw();
+    CHECK(!LightSensor_Saturated());        // just below the limit
+    fakeAdcInput[LIGHT_SENSOR_CHANNEL] = LIGHT_SENSOR_SATURATED;
+    uint16_t lux = LightSensor_ReadLux();
+    CHECK(LightSensor_Saturated());         // at the limit
+    CHECK(lux == RawToLux(LIGHT_SENSOR_SATURATED));   // the lux value is still given
+    fakeAdcInput[LIGHT_SENSOR_CHANNEL] = 1023;
+    LightSensor_ReadRaw();
+    CHECK(LightSensor_Saturated());         // the ADC's full scale
+    fakeAdcInput[LIGHT_SENSOR_CHANNEL] = 100;
+    LightSensor_ReadRaw();
+    CHECK(!LightSensor_Saturated());        // the next reading clears it
+}
+
 static void TestLux(void) {
     CHECK(RawToLux(0) == 0);
     CHECK(RawToLux(CAL_RAW) == CAL_LUX);    // the calibration point
@@ -113,6 +131,7 @@ int main(void) {
     TestReadsSensorPin();
     TestSetsUpWholeAdc();
     TestAverages();
+    TestSaturation();
     TestLux();
     if (failures == 0)
         printf("LightSensor tests: all passed\n");

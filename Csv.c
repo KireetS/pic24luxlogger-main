@@ -82,6 +82,8 @@ uint8_t Csv_FormatRow(const LogEntry *e, char row[CSV_ROW_SIZE]) {
     *p++ = '0';
     *p++ = ',';
     p = PutNumber(p, e->lux);
+    *p++ = ',';
+    *p++ = e->saturated ? '1' : '0';
     *p++ = '\r';
     *p++ = '\n';
     *p = '\0';
@@ -102,17 +104,21 @@ bool Csv_ParseRow(const char *row, uint32_t day, LogEntry *e) {
         if (++digits > 5 || lux > 0xFFFF)
             return false;
     }
-    if (digits == 0)
+    if (digits == 0 || *row++ != ',')
+        return false;
+    char flag = *row++;         // saturated: 1 or 0
+    if (flag != '0' && flag != '1')
         return false;
     if (*row == '\r')
         row++;
     if (*row == '\n')
         row++;
-    if (*row != '\0')           // anything else after the number
+    if (*row != '\0')           // anything else after the flag
         return false;
     e->day    = day;
     e->hour   = (uint8_t)hour;
     e->minute = (uint8_t)minute;
     e->lux    = (uint16_t)lux;
+    e->saturated = flag == '1';
     return true;
 }

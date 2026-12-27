@@ -18,8 +18,8 @@ static int failures = 0;
         }                                                                 \
     } while (0)
 
-static LogEntry Entry(uint32_t day, uint8_t hour, uint8_t minute, uint16_t lux) {
-    LogEntry e = {day, hour, minute, lux};
+static LogEntry Entry(uint32_t day, uint8_t hour, uint8_t minute, uint16_t lux, bool saturated) {
+    LogEntry e = {day, hour, minute, lux, saturated};
     return e;
 }
 
@@ -53,47 +53,50 @@ static void TestFileNames(void) {
 
 static void TestFormatRow(void) {
     char row[CSV_ROW_SIZE];
-    LogEntry e = Entry(20261218UL, 8, 0, 312);
-    CHECK(Csv_FormatRow(&e, row) == 14);
-    CHECK(strcmp(row, "08:00:00,312\r\n") == 0);
-    e = Entry(20261218UL, 23, 59, 65535);                 // the longest row
+    LogEntry e = Entry(20261218UL, 8, 0, 312, false);
+    CHECK(Csv_FormatRow(&e, row) == 16);
+    CHECK(strcmp(row, "08:00:00,312,0\r\n") == 0);
+    e = Entry(20261218UL, 23, 59, 65535, true);           // the longest row
     CHECK(Csv_FormatRow(&e, row) == CSV_ROW_SIZE - 1);
-    CHECK(strcmp(row, "23:59:00,65535\r\n") == 0);
-    e = Entry(20261218UL, 0, 0, 0);
+    CHECK(strcmp(row, "23:59:00,65535,1\r\n") == 0);
+    e = Entry(20261218UL, 0, 0, 0, false);
     Csv_FormatRow(&e, row);
-    CHECK(strcmp(row, "00:00:00,0\r\n") == 0);
-    CHECK(strcmp(CSV_HEADER, "time,lux\r\n") == 0);
+    CHECK(strcmp(row, "00:00:00,0,0\r\n") == 0);
+    CHECK(strcmp(CSV_HEADER, "time,lux,saturated\r\n") == 0);
 }
 
 static void TestParseRow(void) {
     LogEntry e;
-    CHECK(Csv_ParseRow("08:00:00,312\r\n", 20261218UL, &e));
-    CHECK(e.day == 20261218UL && e.hour == 8 && e.minute == 0 && e.lux == 312);
-    CHECK(Csv_ParseRow("23:59:00,65535\n", 20261218UL, &e) && e.lux == 65535);  // LF only
-    CHECK(Csv_ParseRow("12:30:00,7", 20261218UL, &e) && e.minute == 30 && e.lux == 7);
+    CHECK(Csv_ParseRow("08:00:00,312,0\r\n", 20261218UL, &e));
+    CHECK(e.day == 20261218UL && e.hour == 8 && e.minute == 0 && e.lux == 312 && !e.saturated);
+    CHECK(Csv_ParseRow("23:59:00,659,1\n", 20261218UL, &e) && e.lux == 659 && e.saturated);  // LF only
+    CHECK(Csv_ParseRow("12:30:00,7,0", 20261218UL, &e) && e.minute == 30 && e.lux == 7);
 
     CHECK(!Csv_ParseRow(CSV_HEADER, 20261218UL, &e));     // the header is not a reading
     CHECK(!Csv_ParseRow("", 20261218UL, &e));
-    CHECK(!Csv_ParseRow("8:00:00,312", 20261218UL, &e));  // the hour needs two digits
-    CHECK(!Csv_ParseRow("24:00:00,1", 20261218UL, &e));
-    CHECK(!Csv_ParseRow("12:60:00,1", 20261218UL, &e));
-    CHECK(!Csv_ParseRow("12:00:60,1", 20261218UL, &e));
-    CHECK(!Csv_ParseRow("12:00:00,", 20261218UL, &e));    // no lux
-    CHECK(!Csv_ParseRow("12:00:00,65536", 20261218UL, &e));   // too big for 16 bits
-    CHECK(!Csv_ParseRow("12:00:00,12a", 20261218UL, &e));
-    CHECK(!Csv_ParseRow("12:00:00,1,2", 20261218UL, &e)); // an extra field
-    CHECK(!Csv_ParseRow("12:00:00;312", 20261218UL, &e)); // wrong separator
+    CHECK(!Csv_ParseRow("8:00:00,312,0", 20261218UL, &e));    // the hour needs two digits
+    CHECK(!Csv_ParseRow("24:00:00,1,0", 20261218UL, &e));
+    CHECK(!Csv_ParseRow("12:60:00,1,0", 20261218UL, &e));
+    CHECK(!Csv_ParseRow("12:00:60,1,0", 20261218UL, &e));
+    CHECK(!Csv_ParseRow("12:00:00,,0", 20261218UL, &e));      // no lux
+    CHECK(!Csv_ParseRow("12:00:00,65536,0", 20261218UL, &e)); // too big for 16 bits
+    CHECK(!Csv_ParseRow("12:00:00,12a,0", 20261218UL, &e));
+    CHECK(!Csv_ParseRow("12:00:00,312", 20261218UL, &e));     // no saturated field
+    CHECK(!Csv_ParseRow("12:00:00,312,2", 20261218UL, &e));   // saturated is 0 or 1
+    CHECK(!Csv_ParseRow("12:00:00,312,0,5", 20261218UL, &e)); // an extra field
+    CHECK(!Csv_ParseRow("12:00:00;312,0", 20261218UL, &e));   // wrong separator
 }
 
 static void TestRoundTrip(void) {     // every minute of a day, written and read back
     char row[CSV_ROW_SIZE];
     bool same = true;
     for (uint16_t m = 0; m < 24 * 60; m++) {
-        LogEntry in = Entry(20261218UL, (uint8_t)(m / 60), (uint8_t)(m % 60), (uint16_t)(m * 45u));
+        LogEntry in = Entry(20261218UL, (uint8_t)(m / 60), (uint8_t)(m % 60),
+                            (uint16_t)(m * 45u), m % 7 == 0);
         LogEntry out;
         Csv_FormatRow(&in, row);
         if (!Csv_ParseRow(row, in.day, &out) || out.day != in.day || out.hour != in.hour ||
-            out.minute != in.minute || out.lux != in.lux)
+            out.minute != in.minute || out.lux != in.lux || out.saturated != in.saturated)
             same = false;
     }
     CHECK(same);

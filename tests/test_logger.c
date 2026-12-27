@@ -66,8 +66,19 @@ static void TestReadingOnTheMinute(void) {
     LogEntry e[4];
     CHECK(Logger_Oldest(e, 4) == 1);
     CHECK(e[0].day == 20261218UL && e[0].hour == 8 && e[0].minute == 0);
-    CHECK(e[0].lux == CAL_LUX);
+    CHECK(e[0].lux == CAL_LUX && !e[0].saturated);
     CHECK(Logger_Pending() == 1);            // looking doesn't remove
+}
+
+static void TestSaturatedReading(void) {
+    Start();
+    Minute(20261218, 12, 0, LIGHT_SENSOR_SATURATED);   // sensor at its limit
+    Logger_Update();
+    Minute(20261218, 12, 1, 100);                      // ordinary light
+    Logger_Update();
+    LogEntry e[2];
+    CHECK(Logger_Oldest(e, 2) == 2);
+    CHECK(e[0].saturated && !e[1].saturated);
 }
 
 static void TestOldestFirst(void) {
@@ -129,6 +140,7 @@ int main(void) {
     TestRingWraps();
     TestNoTickNoReading();
     TestReadingOnTheMinute();
+    TestSaturatedReading();
     TestOldestFirst();
     TestOneDayPerBatch();
     TestFullBufferDropsOldest();
