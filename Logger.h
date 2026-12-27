@@ -12,16 +12,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// One reading. Storage writes it as the CSV row "hh:mm:00,lux" in the file
-// LUXLOG/<day>.CSV.
+// One reading. Storage writes it as the CSV row "hh:mm:00,lux,saturated"
+// in the file LUXLOG/<day>.CSV.
 typedef struct {
-    uint32_t day;      // date as YYYYMMDD, e.g. 20261218 (RTC_DayStamp())
-    uint8_t  hour;     // 0 .. 23
-    uint8_t  minute;   // 0 .. 59; readings are taken at :00 seconds
+    uint32_t day;        // date as YYYYMMDD, e.g. 20261218 (RTC_DayStamp())
+    uint8_t  hour;       // 0 .. 23
+    uint8_t  minute;     // 0 .. 59; readings are taken at :00 seconds
     uint16_t lux;
+    bool     saturated;  // the sensor was at its limit: the light may have been brighter
 } LogEntry;
 
-// Readings kept in RAM: 120 is two hours without a stick, in 960 bytes.
+// Readings kept in RAM: 120 is two hours without a stick, in 1200 bytes
+// (10 bytes each on the PIC24).
 #ifndef LOGGER_CAPACITY
 #define LOGGER_CAPACITY 120
 #endif

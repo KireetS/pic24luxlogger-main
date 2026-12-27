@@ -26,6 +26,8 @@
 #define CAL_LUX 500u
 #define CAL_RAW 776u
 
+static bool saturated;      // the last reading was at the sensor's limit
+
 // One conversion of the sensor pin: about 16 us.
 static uint16_t ConvertOnce(void) {
     AD1CON1 = 0x00E4;               // ADC off; integer result; sample, then convert by itself
@@ -55,9 +57,15 @@ uint16_t LightSensor_ReadRaw(void) {
     uint16_t sum = 0;
     for (uint8_t i = 0; i < SAMPLES; i++)
         sum += ConvertOnce();
-    return (uint16_t)((sum + SAMPLES / 2) / SAMPLES);       // rounded average
+    uint16_t raw = (uint16_t)((sum + SAMPLES / 2) / SAMPLES);   // rounded average
+    saturated = raw >= LIGHT_SENSOR_SATURATED;
+    return raw;
 }
 
 uint16_t LightSensor_ReadLux(void) {
     return RawToLux(LightSensor_ReadRaw());
+}
+
+bool LightSensor_Saturated(void) {
+    return saturated;
 }

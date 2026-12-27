@@ -97,7 +97,7 @@ Modules talk only through their header files so until a module is ready, the oth
 | 🚦 | RGB LED status: logging, USB error, idle | ⬜ |
 | 🎚️ | Potentiometer for the log interval or graph scrolling | optional |
 
-Planned log format: `LUXLOG/YYYYMMDD.CSV` (8.3 file names), with rows like `08:00:00,312`.
+Planned log format: `LUXLOG/YYYYMMDD.CSV` (8.3 file names), with rows like `08:00:00,312,0` (time, lux, and 1 if the sensor was saturated).
 
 ## 🌞 Sensing & Time
 
@@ -144,6 +144,8 @@ gcc -Wall -I tests/host -o test_rtc tests/test_rtc.c && ./test_rtc
   Until the part is known, the placeholder assumes a typical TEMT6000 with a 10 kΩ load resistor: 5 mV per lux, about 660 lx at full scale.
 - **Pin:** `LIGHT_SENSOR_CHANNEL` in `LightSensor.h`, AN2 by default. `LightSensor_Init()` must run after `CTMUInit()`, which makes the pin an output.
   Set the channel to `0` to read the potentiometer instead, to try everything out before the sensor is wired.
+- **Saturation:** at or above `LIGHT_SENSOR_SATURATED` the sensor is at its limit, and `LightSensor_Saturated()` says so: the light may be brighter than the lux value.
+  A phototransistor's output stops a little below 3.3 V, so the limit is under 1023. The placeholder is 950 (3.06 V); on the board, shine a phone torch at the sensor, note where the reading stops rising, and set the limit a little below it.
 - **On-board check:** until the UI shows lux, a bar along the bottom row of the OLED grows with the light.
 
 **Calibrating:** hold the sensor next to a lux meter (a phone app will do), note the lux and `LightSensor_ReadRaw()`, and put both numbers into `CAL_LUX` and `CAL_RAW`.
@@ -154,6 +156,7 @@ gcc -Wall -I tests/host -o test_rtc tests/test_rtc.c && ./test_rtc
 void     LightSensor_Init(void);     // after CTMUInit()
 uint16_t LightSensor_ReadRaw(void);  // 0..1023, averaged over 16 conversions
 uint16_t LightSensor_ReadLux(void);  // lux, from the calibration in LightSensor.c
+bool     LightSensor_Saturated(void); // was the last reading at the sensor's limit?
 ```
 
 **Tests:**
@@ -168,7 +171,7 @@ No gcc on Windows? The same tests build in a *Developer Command Prompt for VS*: 
 
 - **A reading every minute:** `Logger_Update()` runs in the main loop. At each minute tick from the RTC it reads the clock and the light sensor and stores a `LogEntry`.
   It uses up the tick, so nothing else should call `RTC_MinuteElapsed()`.
-- **RAM buffer for Storage:** readings wait in a ring buffer of 120 entries (two hours, 960 bytes) until Storage saves them.
+- **RAM buffer for Storage:** readings wait in a ring buffer of 120 entries (two hours, 1,200 bytes) until Storage saves them.
   If the stick stays missing longer, the oldest readings make room for new ones, and `Logger_Lost()` counts them.
 - **Hand-off:** `Logger_Oldest()` copies the oldest readings, all from one day, so a batch goes into one file.
   `Logger_Saved()` forgets them once they're written; after a failed write they stay for the next try.
@@ -183,6 +186,7 @@ typedef struct {
     uint8_t  hour;     // 0..23
     uint8_t  minute;   // 0..59; readings are taken at :00 seconds
     uint16_t lux;
+    bool     saturated;  // the sensor was at its limit
 } LogEntry;
 
 void     Logger_Init(void);
@@ -215,7 +219,7 @@ It uses the board's USB-A port in host mode, with the legacy MLA USB Host MSD dr
 
 **How it works**
 
-- **One file per day:** `LUXLOG/20261207.CSV`, with a `time,lux` header row. A new file starts at midnight.
+- **One file per day:** `LUXLOG/20261207.CSV`, with a `time,lux,saturated` header row. A new file starts at midnight.
 - **Buffered writes:** readings collect in a RAM buffer, and every few minutes they're appended in one go.
   The file is closed after each write, so pulling out the stick loses at most the readings still in the buffer.
 - **No stick:** logging keeps going in RAM, the RGB LED shows a USB error, and the buffer is written once a stick is plugged in again.
@@ -235,14 +239,14 @@ bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
 The text side of Storage, with no USB or file system, so it runs in laptop tests:
 
 - **File names:** `Csv_FileName()` turns a day into its 8.3 name, `20261218.CSV`, and `Csv_DayFromFileName()` turns a name found on the stick back into a day, skipping any other file.
-- **Rows:** `Csv_FormatRow()` writes a reading as `08:00:00,312`, and `Csv_ParseRow()` reads one back into a `LogEntry`, rejecting the header row and malformed lines.
+- **Rows:** `Csv_FormatRow()` writes a reading as `08:00:00,312,0`, where the last field is 1 if the sensor was saturated, and `Csv_ParseRow()` reads one back into a `LogEntry`, rejecting the header row and malformed lines.
 - **Small:** numbers are written and read digit by digit. This takes about 1.2 KB of flash; `sprintf` and `sscanf` would take about 15 KB.
 - Lines end in CR LF, so the files open cleanly in Excel.
 
 ```c
 void    Csv_FileName(uint32_t day, char name[CSV_NAME_SIZE]);     // "20261218.CSV"
 bool    Csv_DayFromFileName(const char *name, uint32_t *day);
-uint8_t Csv_FormatRow(const LogEntry *e, char row[CSV_ROW_SIZE]);  // "08:00:00,312\r\n"
+uint8_t Csv_FormatRow(const LogEntry *e, char row[CSV_ROW_SIZE]);  // "08:00:00,312,0\r\n"
 bool    Csv_ParseRow(const char *row, uint32_t day, LogEntry *e);
 ```
 
