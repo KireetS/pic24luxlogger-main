@@ -88,7 +88,7 @@ Modules talk only through their header files so until a module is ready, the oth
 |:-:|---------|:------:|
 | 🌞 | Light sensor via the ADC, converted to lux | 🟨 |
 | ⏰ | Logging every minute with RTCC timestamps | 🟨 |
-| 💾 | CSV files on a USB stick (FAT) | ⬜ |
+| 💾 | CSV files on a USB stick (FAT) | 🟨 |
 | 🔤 | Bitmap font and OLED framebuffer | ⬜ |
 | 📟 | OLED: live lux value screen | ⬜ |
 | 🗓️ | OLED: day-list screen to pick a logged day | ⬜ |
@@ -197,7 +197,7 @@ void     Logger_Saved(uint8_t n);                    // forget the n oldest, now
 uint16_t Logger_Lost(void);                          // dropped because the buffer was full
 ```
 
-How Storage takes readings:
+This is what `Storage_Update()` does once five readings are waiting:
 
 ```c
 LogEntry batch[10];
@@ -220,18 +220,28 @@ It uses the board's USB-A port in host mode, with the legacy MLA USB Host MSD dr
 **How it works**
 
 - **One file per day:** `LUXLOG/20261207.CSV`, with a `time,lux,saturated` header row. A new file starts at midnight.
-- **Buffered writes:** readings collect in a RAM buffer, and every few minutes they're appended in one go.
+- **Buffered writes:** readings collect in the Logger's RAM buffer. Once five are waiting, `Storage_Update()` appends them in one go, and only then lets the Logger forget them.
   The file is closed after each write, so pulling out the stick loses at most the readings still in the buffer.
-- **No stick:** logging keeps going in RAM, the RGB LED shows a USB error, and the buffer is written once a stick is plugged in again.
-- **Reading back:** `FindFirst`/`FindNext` lists the `.CSV` files for the day menu, and the chosen file is read line by line for the graph.
+- **No stick or a failed write:** logging keeps going in RAM, and the waiting readings are written once a stick works again, each of them once. Showing a USB error on the RGB LED belongs to the UI's LED status.
+- **Reading back:** `Storage_ListDays()` lists the logged days for the day menu, oldest first (the newest, if there are more than asked for), and `Storage_ReadDay()` reads one day back, reading by reading, for the graph.
+- **Two layers:** `Storage.c` holds the logic and runs in laptop tests. It reaches the stick only through `StorageFs.h`, eight small file operations.
+  `StorageFs.c` will do them with the MLA's USB host and MDD File System; until then it is a placeholder that reports no stick, so the firmware builds and keeps every reading in RAM.
 
-**Planned interface** (`Storage.h`)
+**Interface** (`Storage.h`)
 
 ```c
-bool     Storage_IsReady(void);                         // stick mounted?
-bool     Storage_Append(const LogEntry *e, uint8_t n);  // write buffered readings
-uint8_t  Storage_ListDays(uint32_t *days, uint8_t max); // YYYYMMDD of every logged day
+void     Storage_Init(void);
+void     Storage_Update(void);                         // main loop: writes waiting readings
+bool     Storage_IsReady(void);                        // stick mounted?
+bool     Storage_Append(const LogEntry *e, uint8_t n); // up to 10 readings, all from one day
+uint8_t  Storage_ListDays(uint32_t *days, uint8_t max);// YYYYMMDD of the logged days, oldest first
 bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
+```
+
+**Tests** run Storage on a fake stick in memory (`tests/host/fake_fs.c`), with the real Logger, LightSensor, RTC and CSV code:
+
+```bash
+gcc -Wall -I tests/host -o test_storage tests/test_storage.c && ./test_storage
 ```
 
 ### CSV format (`Csv.c/.h`)
@@ -257,7 +267,8 @@ gcc -Wall -I tests/host -o test_csv tests/test_csv.c && ./test_csv
 ```
 
 > [!NOTE]
-> Work in progress: the first goal is writing one CSV file to the stick (week of 07.12.2026).
+> Work in progress: the logic is done and tested on a laptop, but `StorageFs.c` is still a placeholder.
+> Next: write it over the MLA's MDD File System (copy the library in as described under Getting Started) and test it on the board with a stick.
 
 ---
 
@@ -397,6 +408,8 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 ├── LightSensor.c/.h       # light sensor: ADC reading -> lux
 ├── Logger.c/.h            # a reading every minute, RAM buffer for Storage
 ├── Csv.c/.h               # log file format: day file names and CSV rows, for Storage
+├── Storage.c/.h           # saves readings to the stick in batches and reads days back
+├── StorageFs.c/.h         # the file operations Storage needs (placeholder: no stick yet)
 ├── UI.c/.h                # framebuffer, screens, navigation, LED status (planned)
 ├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile

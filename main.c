@@ -6,6 +6,7 @@
 #include "RTC.h"
 #include "LightSensor.h"
 #include "Logger.h"
+#include "Storage.h"
 
 void delay(unsigned int milliseconds) {
     T1CONbits.TCKPS = 0b11; // Prescale 1:256
@@ -46,6 +47,7 @@ int main(void) {
     RTC_Init();  // 32.768 kHz crystal, date and time, minute alarm
     LightSensor_Init();  // after CTMUInit(), which makes the sensor pin an output
     Logger_Init();       // empty buffer of readings
+    Storage_Init();      // USB stick (StorageFs.c is still a placeholder: no stick)
     DateTime now;
     uint8_t lastSecond = 0xFF;
     uint8_t barLength = 0;  // light sensor bar, in pixels
@@ -94,8 +96,12 @@ int main(void) {
         SetColor(BLACK);
         while (barLength > length) PutPixel(--barLength, 63);
 
-        // Logger check, until Storage saves readings: a bar along row 61,
-        // one pixel per reading waiting in RAM (a new one every minute).
+        // Storage: once five readings are waiting, writes them to the stick.
+        // StorageFs.c is still a placeholder, so for now they stay in RAM.
+        Storage_Update();
+
+        // Logger check: a bar along row 61, one pixel per reading waiting in
+        // RAM. It grows every minute and shrinks when Storage saves them.
         uint8_t waiting = Logger_Pending();
         if (waiting > 127) waiting = 127;  // the screen is 128 pixels wide
         SetColor(WHITE);
