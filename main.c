@@ -47,7 +47,7 @@ int main(void) {
     RTC_Init();  // 32.768 kHz crystal, date and time, minute alarm
     LightSensor_Init();  // after CTMUInit(), which makes the sensor pin an output
     Logger_Init();       // empty buffer of readings
-    Storage_Init();      // USB stick (StorageFs.c is still a placeholder: no stick)
+    Storage_Init();      // USB host, for the memory stick
     DateTime now;
     uint8_t lastSecond = 0xFF;
     uint8_t barLength = 0;  // light sensor bar, in pixels
@@ -96,8 +96,8 @@ int main(void) {
         SetColor(BLACK);
         while (barLength > length) PutPixel(--barLength, 63);
 
-        // Storage: once five readings are waiting, writes them to the stick.
-        // StorageFs.c is still a placeholder, so for now they stay in RAM.
+        // Storage: keeps the USB host running, and once five readings are
+        // waiting, writes them to the stick.
         Storage_Update();
 
         // Logger check: a bar along row 61, one pixel per reading waiting in

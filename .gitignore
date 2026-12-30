@@ -21,11 +21,10 @@ mcc-manifest-autosave.yml
 *.mc3.bak
 
 # ---- Microchip library sources (copied in locally, see README) ----
-# Only the library folders are ignored. Our own configuration files
+# Only the library folder is ignored. Our own configuration files
 # (FSconfig.h, usb_config.c/.h, HardwareProfile.h) live in the project root
 # and must be committed.
-/USB/
-/MDD File System/
+/Microchip/
 
 # ---- Test programs built from tests/ (see README) ----
 /test_*

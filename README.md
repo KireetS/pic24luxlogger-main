@@ -49,7 +49,7 @@ A stand-alone light logger on the PIC24F Starter Kit that:
 <p align="center"><sub>How a reading travels through the firmware. Solid boxes are firmware modules, with their owner; dashed outlines are hardware.</sub></p>
 
 > [!NOTE]
-> Work in progress: the `RTC`, `LightSensor` and `Logger` modules are in; `Storage` and the UI screens come next. This README grows with every milestone.
+> Work in progress: the `RTC`, `LightSensor` and `Logger` modules are in, `Storage` is written but not yet tried on a board, and the UI screens come next. This README grows with every milestone.
 
 ---
 
@@ -225,7 +225,7 @@ It uses the board's USB-A port in host mode, with the legacy MLA USB Host MSD dr
 - **No stick or a failed write:** logging keeps going in RAM, and the waiting readings are written once a stick works again, each of them once. Showing a USB error on the RGB LED belongs to the UI's LED status.
 - **Reading back:** `Storage_ListDays()` lists the logged days for the day menu, oldest first (the newest, if there are more than asked for), and `Storage_ReadDay()` reads one day back, reading by reading, for the graph.
 - **Two layers:** `Storage.c` holds the logic and runs in laptop tests. It reaches the stick only through `StorageFs.h`, eight small file operations.
-  `StorageFs.c` will do them with the MLA's USB host and MDD File System; until then it is a placeholder that reports no stick, so the firmware builds and keeps every reading in RAM.
+  `StorageFs.c` does them with the MLA's USB host and MDD File System. It mounts a stick when one is plugged in, creating the `LUXLOG` folder; a stick it cannot read (an exFAT or NTFS one, say) is only tried again every few seconds.
 
 **Interface** (`Storage.h`)
 
@@ -242,6 +242,12 @@ bool     Storage_ReadDay(uint32_t day, void (*cb)(const LogEntry *e));
 
 ```bash
 gcc -Wall -I tests/host -o test_storage tests/test_storage.c && ./test_storage
+```
+
+`StorageFs.c` has its own test, on a small fake of Microchip's library (`tests/host/fake_mla/`): when it mounts, that every file is closed again, and how it splits a file into lines.
+
+```bash
+gcc -Wall -I tests/host/fake_mla -I tests/host -o test_storage_fs tests/test_storage_fs.c && ./test_storage_fs
 ```
 
 ### CSV format (`Csv.c/.h`)
@@ -267,8 +273,8 @@ gcc -Wall -I tests/host -o test_csv tests/test_csv.c && ./test_csv
 ```
 
 > [!NOTE]
-> Work in progress: the logic is done and tested on a laptop, but `StorageFs.c` is still a placeholder.
-> Next: write it over the MLA's MDD File System (copy the library in as described under Getting Started) and test it on the board with a stick.
+> Work in progress: the logic is tested on a laptop and the firmware builds with the MLA, but nothing has run on a board yet.
+> Next: try it on the board with a FAT32 stick.
 
 ---
 
@@ -387,13 +393,13 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
    ```bash
    git clone https://github.com/KireetS/pic24luxlogger-main.git
    ```
-2. **Open** the folder in MPLAB X (`File → Open Project`). It generates `nbproject/Makefile-*.mk` itself.
-3. **Build and flash:** connect the board's mini-USB debug port and click **Make and Program Device**.
-4. **Check:** a circle on the OLED moves when you touch the pads, and the RGB LED changes colour.
+2. **Add Microchip's library** (the build needs it): install the legacy MLA **v2013-06-15** ([Windows installer on Microchip's server](https://ww1.microchip.com/downloads/en/softwarelibrary/microchip-libraries-for-applications-v2013-06-15-windows-installer.exe), about 290 MB; it is not digitally signed), then copy the folders `Include`, `USB` and `MDD File System` from its `Microchip/` folder into a `Microchip/` folder in the project.
+3. **Open** the folder in MPLAB X (`File → Open Project`). It generates `nbproject/Makefile-*.mk` itself.
+4. **Build and flash:** connect the board's mini-USB debug port and click **Make and Program Device**.
+5. **Check:** a circle on the OLED moves when you touch the pads, and the RGB LED changes colour.
 
-> [!TIP]
-> For the USB stick, copy the `USB/` and `MDD File System/` folders from legacy MLA **v2013-06-15** into the project folder. They are not committed.
-> Our own library config files (`FSconfig.h`, `usb_config.c/.h`, `HardwareProfile.h`) are.
+> [!NOTE]
+> `Microchip/` is not committed. Our settings for the library (`FSconfig.h`, `usb_config.c/.h`, `HardwareProfile.h`) are.
 
 ## 📁 Project Structure
 
@@ -409,7 +415,11 @@ void UI_SetStatus(UiStatus s);      // RGB LED colour
 ├── Logger.c/.h            # a reading every minute, RAM buffer for Storage
 ├── Csv.c/.h               # log file format: day file names and CSV rows, for Storage
 ├── Storage.c/.h           # saves readings to the stick in batches and reads days back
-├── StorageFs.c/.h         # the file operations Storage needs (placeholder: no stick yet)
+├── StorageFs.c/.h         # those file operations on the USB stick, using Microchip's library
+├── usb_config.c/.h        # ┐
+├── FSconfig.h             # ├ our settings for Microchip's library
+├── HardwareProfile.h      # ┘
+├── Microchip/             # the library itself, copied in by hand (not committed)
 ├── UI.c/.h                # framebuffer, screens, navigation, LED status (planned)
 ├── Font.c/.h              # bitmap font and text drawing (planned)
 ├── Makefile               # MPLAB X project makefile
